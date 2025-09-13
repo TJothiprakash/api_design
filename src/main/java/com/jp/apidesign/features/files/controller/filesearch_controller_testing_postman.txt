@@ -1,0 +1,100 @@
+1️⃣ Basic JSON search
+
+Method: POST
+
+URL: http://localhost:8080/v1/files/search
+
+Headers:
+
+Content-Type: application/json
+
+Accept: application/json
+
+Body (raw JSON):
+
+{
+  "filters": {
+    "nameContains": "File_1",
+    "minSize": 1000,
+    "maxSize": 5000000,
+    "tags": ["finance", "report"],
+    "ownerIds": [1,2]
+  },
+  "pagination": {
+    "mode": "page",
+    "page": 0,
+    "pageSize": 20
+  },
+  "fields": ["id","name","size","tags","ownerId"],
+  "sort": ["-createdAt","name"]
+}
+
+
+✅ This should return the first page with 20 results matching the filters.
+
+2️⃣ Test page-based pagination
+
+Change "page": 1 or "page": 2 in the JSON body.
+
+Or override with query params: ?page=2&pageSize=30
+
+Your service prioritizes query params if present.
+
+3️⃣ Cursor-based pagination
+{
+  "filters": { "tags": ["finance"] },
+  "pagination": { "mode": "cursor" },
+  "sort": ["-createdAt"]
+}
+
+
+Look at the "cursor.next" in the response.
+
+Send another POST with:
+
+{
+  "pagination": { "mode": "cursor", "cursor": "PASTE_NEXT_CURSOR_HERE" }
+}
+
+
+This simulates streaming large datasets efficiently.
+
+4️⃣ Sparse fields
+{
+  "fields": ["id","name","ownerId"]
+}
+
+
+Only these fields are returned, ignoring others like size, tags, etc.
+
+5️⃣ CSV response
+
+Add Accept: text/csv header in Postman.
+
+The response will be in CSV format for pipelines or Excel import.
+
+6️⃣ Edge cases to try
+
+No filters (return all rows, pagination applied).
+
+Filter by ownerIds that don’t exist → empty results.
+
+Filter by multiple tags (tags: ["finance","archived"]) → should return files matching any tag.
+
+Large pageSize (over 100) → capped to 100.
+
+Invalid cursor → handle gracefully (empty data, maybe a warning in meta).
+
+7️⃣ Troubleshooting
+
+If you get 0 results:
+
+Double-check ownerId type (your DB uses int).
+
+Ensure tags are correct in file_tags table.
+
+Make sure created_at is in proper MySQL DATETIME or TIMESTAMP format.
+
+If Postman shows 500 errors:
+
+Check your Spring Boot logs. Usually, it’s a type mismatch in filter or pagination.
